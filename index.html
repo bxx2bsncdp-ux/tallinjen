@@ -71,7 +71,7 @@ input{font:700 22px var(--w);width:100%;height:60px;border:2px solid var(--line)
 #splash{position:fixed;inset:0;z-index:6;display:grid;place-content:center;text-align:center;background:var(--lime);color:var(--ink);pointer-events:none;visibility:hidden;padding:20px}#splash.on{animation:spl 1.25s both cubic-bezier(.7,0,.2,1)}#splash .big{font-size:clamp(52px,17vw,130px);font-weight:900}#splash p{font-size:20px;font-weight:650}
 @keyframes spl{0%{visibility:visible;clip-path:inset(0 100% 0 0)}25%,72%{visibility:visible;clip-path:inset(0)}99%{visibility:visible}100%{visibility:hidden;clip-path:inset(0 0 0 100%)}}
 #toast{position:fixed;z-index:7;top:calc(max(12px,env(safe-area-inset-top)) + var(--vt,0px));left:50%;transform:translate(-50%,-90px);width:max-content;max-width:calc(100vw - 32px);background:var(--cream);color:var(--ink);border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:var(--sh);visibility:hidden;transition:transform .3s,visibility .3s}#toast.on{transform:translate(-50%,0);visibility:visible}
-dialog{border:0;padding:0;margin:auto auto 0;width:min(560px,100%);max-width:100%;max-height:92dvh;overflow:auto;background:var(--s1);color:var(--cream);border-radius:26px 26px 0 0;box-shadow:var(--sh)}dialog::backdrop{background:#000a}dialog[open]{animation:in .25s}#sheet>div{padding:18px 18px max(20px,env(safe-area-inset-bottom))}#sheet .nh{align-items:center;margin-bottom:12px}#sheet .nh button{width:auto;min-height:44px;font-size:16px}#sheet li{background:var(--s2)}ol{margin:12px 0;padding-left:22px}#sheet ol li,.rules li{background:none;margin:8px 0}
+details{margin-top:14px;background:var(--s2);border-radius:14px;padding:0 16px}summary{padding:13px 0;font-weight:650;cursor:pointer}dialog{border:0;padding:0;margin:auto auto 0;width:min(560px,100%);max-width:100%;max-height:92dvh;overflow:auto;background:var(--s1);color:var(--cream);border-radius:26px 26px 0 0;box-shadow:var(--sh)}dialog::backdrop{background:#000a}dialog[open]{animation:in .25s}#sheet>div{padding:18px 18px max(20px,env(safe-area-inset-bottom))}#sheet .nh{align-items:center;margin-bottom:12px}#sheet .nh button{width:auto;min-height:44px;font-size:16px}#sheet li{background:var(--s2)}ol{margin:12px 0;padding-left:22px}#sheet ol li,.rules li{background:none;margin:8px 0}
 /* Tangentbordet uppe: bara frågan, linjen och fältet */
 .kb #hd,.kb .trk,.kb #own,.kb .lg,.kb #ft,.kb .nh,.kb .cap{display:none!important}.kb #mid{padding-top:8px}.kb .q{padding:9px 14px 11px;border-radius:16px}.kb .qh{margin-bottom:3px}.kb .q h2{font-size:20px}.kb #rt{margin-top:8px}.kb #bar:not(:empty){padding:8px 16px}.kb #bar>div{gap:7px}.kb .ctl button,.kb #guess{min-height:46px;height:46px}.kb #cf button{min-height:46px}
 /* Låga stående skärmar */
@@ -384,7 +384,7 @@ const view=()=>({mode:G.mode,code:G.code,sid:G.sid,rev:G.rev,step:G.step,phase:G
 // om det inte går, via ett öppet meddelanderelä (MQTT över WSS). Samma meddelanden på båda.
 // Skydd: varje drag bär spelets stegnummer, så dubbletter och gamla drag ignoreras.
 // Varje spelstatus bär ett löpnummer, så gamla lägen aldrig skriver över nya.
-const NS='tallinjen2-',opts=()=>window.PEER_OPTS||{},RELAYS=window.RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const NS='tallinjen2-',opts=()=>window.PEER_OPTS||{},RELAYS=window.RELAYS||['wss://mqtt.eclipseprojects.io/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const BEAT=2000,LOST=7000,GONE=10000,SKIP=window.SKIP_MS||25000;
 const rid=(n=16)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>(b%36).toString(36)).join('');
 const SES=rid(10),now=()=>Date.now();
@@ -411,6 +411,9 @@ const peerChan=c=>({kind:'p2p',t:now(),send(o){try{if(c.open)c.send(o)}catch{}},
 
 // ----- Värd -----
 const H={peer:null,p2p:false,relays:[],chans:new Map(),rel:new Map(),off:new Map(),since:0,fresh:false};
+// Teknisk status för menyn och felsökning
+function diag(){if(role==='host')return [['Direktväg',H.p2p?'redo':'ingen kontakt'],...H.relays.map((r,i)=>['Relä '+(i+1),r?.open?'redo':'ingen kontakt']),...[...H.chans].map(([id,c])=>[G.players.find(p=>p.id===id)?.name||id,c.kind==='p2p'?'direkt':'via relä'])];
+  return [['Direktväg',C.peer?.open?(C.link?.kind==='p2p'?'används':'server nådd'):C.link?'används inte':'ingen kontakt'],...C.rel.map((m,i)=>['Relä '+(i+1),m.open?'kontakt':'ingen kontakt']),['Din väg',C.link?(C.link.kind==='p2p'?'direkt':'via relä'):'ingen']]}
 const netOk=()=>H.p2p||H.relays.some(r=>r?.open);
 function hostOpen(fresh){H.fresh=fresh;H.since=now();hostPeer();RELAYS.forEach((_,i)=>hostRelay(i,1500));clearInterval(beatT);lastBeat=now();beatT=setInterval(hostBeat,BEAT);keepAwake()}
 function hostPeer(){if(!window.Peer||role!=='host')return;const P=H.peer=new Peer(NS+G.code,{...opts(),token:G.ptok}),mine=()=>H.peer===P&&role==='host';let tries=0;
@@ -451,15 +454,15 @@ function hostClose(){for(const c of H.chans.values())c.send({k:'end'});const P=H
 function kick(id){const p=G.players.find(x=>x.id===id);if(!p||G.phase!=='lobby')return;H.chans.get(id)?.send({k:'no',m:'Värden tog bort dig från rummet.'});H.chans.delete(id);G.players=G.players.filter(x=>x!==p);sync()}
 
 // ----- Gäst -----
-const C={link:null,cands:[],peer:null,heard:0,start:0,ever:false,gen:0,pend:null,hostAway:false,fail:false,prefer:'p2p'};
+const C={link:null,cands:[],peer:null,heard:0,start:0,ever:false,gen:0,pend:null,hostAway:false,fail:false,prefer:'p2p',rel:[]};
 function dropCands(keep){for(const c of C.cands)if(c!==keep)c.close();C.cands=keep?[keep]:[];if(!keep||keep.kind!=='p2p'){const P=C.peer;C.peer=null;P?.destroy()}}
 function join(c){code=c;role='guest';C.ever=false;C.pend=null;C.hostAway=false;V=null;me=null;C.prefer='p2p';C.first=now();ss.set({role,code:c});
   let tok=ls.get('tok');if(!tok){tok=rid(24);ls.set('tok',tok)}C.tok=tok;clearInterval(beatT);lastBeat=now();beatT=setInterval(guestBeat,BEAT);dial();keepAwake();render()}
 function hi(c){c.send({k:'hi',tok:C.tok,ses:SES,name:ls.get('name')||''})}
 function dial(){const g=++C.gen;C.link=null;dropCands();C.start=now();C.relayed=false;
   const add=c=>{if(g!==C.gen||C.link)return c.close();C.cands.push(c);hi(c)};
-  const relay=()=>{if(g!==C.gen||C.link||C.relayed)return;C.relayed=true;const id=rid(12);RELAYS.forEach(u=>{const ch={kind:'relay',close(){m.close()},send(d){m.pub('tlj2/'+code+'/h',{f:id,d})}};
-    const m=mqtt(u,'tlj2/'+code+'/g/'+id,d=>guestMsg(ch,d,g),()=>add(ch),()=>{if(C.link===ch)C.heard=0})})};
+  const relay=()=>{if(g!==C.gen||C.link||C.relayed)return;C.relayed=true;C.rel=[];const id=rid(12);RELAYS.forEach(u=>{const ch={kind:'relay',close(){m.close()},send(d){m.pub('tlj2/'+code+'/h',{f:id,d})}};
+    const m=mqtt(u,'tlj2/'+code+'/g/'+id,d=>guestMsg(ch,d,g),()=>add(ch),()=>{if(C.link===ch)C.heard=0});C.rel.push(m)})};
   if(window.Peer){const P=C.peer=new Peer({...opts()});P.on('open',()=>{if(g!==C.gen||C.link)return;const c=P.connect(NS+code,{reliable:true});if(!c)return relay();const ch=peerChan(c);c.on('open',()=>add(ch));c.on('data',d=>guestMsg(ch,d,g));c.on('close',()=>{if(C.link===ch)C.heard=0})});P.on('error',()=>relay())}
   setTimeout(relay,C.prefer==='relay'||!window.Peer?0:3500)}
 function guestMsg(ch,m,g){if(g!==C.gen||role!=='guest'||!m||typeof m!=='object')return;if(C.link&&C.link!==ch)return;
@@ -477,7 +480,7 @@ function guestBeat(){const t=now(),slept=t-lastBeat>6000;lastBeat=t;
   if(C.link){if(slept)C.heard=Math.max(C.heard,t-LOST+3000);if(t-C.heard>LOST){C.link=null;render();return dial()}
     C.link.send({k:'ping',rev:V?.rev,sid:V?.sid});if(C.pend)C.link.send({k:'a',...C.pend})}
   else{for(const c of C.cands)hi(c);
-    if(!C.ever&&t-C.first>16000)return leave('Hittar inget öppet rum med koden '+code+'. Kolla koden och att värden har spelet öppet.');
+    if(!C.ever&&t-C.first>16000)return leave('Hittar inget öppet rum med koden '+code+'. Kolla koden och att värden har spelet öppet. ('+diag().map(d=>d.join(': ')).join(', ')+')');
     if(t-C.start>11000)dial()}}
 function wakeUp(){if(!role)return;keepAwake();if(role==='guest'){if(C.link){C.heard=Math.min(C.heard,now()-LOST+3000);C.link.send({k:'ping',rev:V?.rev,sid:V?.sid})}else if(now()-C.start>3000)dial()}
   else if(G?.mode==='multi'){if(H.peer?.disconnected&&!H.peer.destroyed)try{H.peer.reconnect()}catch{}for(const c of H.chans.values())c.send({k:'pong'})}}
@@ -623,7 +626,7 @@ let heroOn=false;function heroMove(){if(heroOn)return;heroOn=true;let from=500,t
     e.textContent=Math.round(v);const x=X(v,w),bx=Math.min(Math.max(x,h),w-h);e.style.left=bx+'px';requestAnimationFrame(f)};requestAnimationFrame(f)}
 
 // --- Menyn
-function drawSheet(){if(!V)return closeSheet();const one=V.mode==='one',ho=role==='host';const h=`<div><div class="nh"><h2>${one?'Meny':'Rum '+esc(V.code)}</h2>${btn('close','Stäng','class="alt"')}</div>${one?'':(V.phase!=='lobby'?roomCard():'')+plist(V.players,false)}<h3 style="margin-top:22px">Regler</h3>${RULES}${btn('leave',ho&&!one?'Avsluta spelet för alla':'Lämna spelet','class="alt"')}</div>`;if(sheetOn!==h){sheetOn=h;sheet.innerHTML=h}}
+function drawSheet(){if(!V)return closeSheet();const one=V.mode==='one',ho=role==='host';const h=`<div><div class="nh"><h2>${one?'Meny':'Rum '+esc(V.code)}</h2>${btn('close','Stäng','class="alt"')}</div>${one?'':(V.phase!=='lobby'?roomCard():'')+plist(V.players,false)+`<details><summary>Anslutning</summary><p class="mut">${diag().map(d=>esc(d.join(': '))).join('<br>')}</p></details>`}<h3 style="margin-top:22px">Regler</h3>${RULES}${btn('leave',ho&&!one?'Avsluta spelet för alla':'Lämna spelet','class="alt"')}</div>`;if(sheetOn!==h){sheetOn=h;sheet.innerHTML=h}}
 function closeSheet(){sheetOn='';if(sheet.open)sheet.close()}
 async function share(b){const url=location.href.split(/[?#]/)[0]+'?rum='+V.code,t=b.textContent;try{if(navigator.share)await navigator.share({title:'Tallinjen',text:'Spela Tallinjen med mig. Kod: '+V.code,url});else{await navigator.clipboard.writeText(url);b.textContent='Länken är kopierad';setTimeout(()=>b.textContent=t,2000)}}catch(e){if(e?.name!=='AbortError'){b.textContent=url;b.style.fontSize='14px'}}}
 function resumeHost(){G=ls.get('host2');if(!G?.players?.length)return leave();role='host';me=G.players[0].id;note='';G.ev=null;G.players.forEach((p,i)=>{if(G.mode==='multi')p.on=i===0;p.away=false});ss.set({role:'host'});if(G.mode==='multi')hostOpen(false);sync()}
