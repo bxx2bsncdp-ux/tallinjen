@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<title>Tallinjen</title>
+<meta name="claude:search" content="Tallinjen är ett svenskt frågespel för 2–8 spelare där alla svar är tal mellan 0 och 1000. Man trycker på en tumstock eller skriver ett tal för att placera frågekort på sin egen tallinje, chansar eller säkrar, och turen går vidare från telefon till telefon. Ser ut som en gul tumstock på röd botten. Kallas även 0-1000, tallinjespel, quiz, partyspel.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#bf2d28,#3b0e10);--deep:light-dark(#8f1d1a,#240708);--ink:#1d1410;--tape:light-dark(#ffcd38,#efbb2b);--card:light-dark(#fff,#f9efe6);--on:#fff;--ok:#146c3c;--no:#b32420}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+#app{max-width:1100px;margin:auto;padding:14px 16px 24px;min-height:100vh}#app.nar{max-width:520px}
+h1,h2,.num,.tag,.bub{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:60px}h2{font-size:30px}p{margin:8px 0}
+button{font:700 18px/1.2 Barlow,system-ui,sans-serif;min-height:54px;padding:12px 18px;border:0;border-radius:14px;background:var(--tape);color:var(--ink);width:100%;cursor:pointer;touch-action:manipulation;transition:transform .1s}
+button:active{transform:scale(.98)}
+button.alt{background:var(--deep);color:#fff}button.sm{width:auto;min-height:54px;font-size:17px;padding:8px 16px}
+:is(button,input,summary,.tape):focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+input{font:600 20px Barlow,system-ui,sans-serif;width:100%;height:54px;border:0;border-radius:14px;padding:0 16px;background:#fff;color:var(--ink)}
+input::placeholder{color:#75665e}label{display:block;font-weight:600;margin:14px 0 6px}
+.stack{display:grid;gap:10px;margin-top:16px}.row{display:flex;gap:10px;align-items:center}.row>:first-child{flex:1}
+.msg{background:var(--deep);border-radius:14px;padding:12px 16px;margin:12px 0}
+details{margin-top:22px;background:var(--deep);border-radius:14px;padding:0 16px}summary{font-weight:700;padding:15px 0;cursor:pointer}ol{margin:0 0 14px;padding-left:22px}li{margin:6px 0}
+.code{font-size:76px;letter-spacing:.08em;color:var(--tape)}.qr{background:#fff;padding:14px;border-radius:14px;width:210px;margin:12px 0}.qr svg{display:block;width:100%;height:auto}
+/* Spelarna */
+.pl{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:3px 16px;scrollbar-width:none}
+.pc{flex:1 0 108px;max-width:210px;background:var(--deep);border-radius:12px;padding:8px 10px;font-size:15px}
+.pc b{display:block;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc.now{background:var(--tape);color:var(--ink);box-shadow:0 0 0 3px #fff}
+.pc.off{opacity:.6}.pips{display:flex;gap:3px;margin:6px 0 5px}.pips i{flex:1;height:7px;border-radius:4px;border:1.5px solid currentColor}.pips i.f{background:currentColor}.pips i.u{background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px)}
+.pc span{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+/* Frågekortet */
+.q{background:var(--card);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 7px 0 var(--deep);max-width:760px;margin:0 auto 20px}
+.qh{display:flex;justify-content:space-between;gap:12px;background:var(--ink);color:#fff;padding:10px 18px;font-weight:700;font-size:16px}.qh span{color:#ffcd38;text-align:right}
+.qb{padding:18px 18px 20px}.qb h2{font-size:clamp(28px,5vw,40px);text-wrap:balance}
+.rv{display:flex;gap:16px;align-items:center;margin-top:14px;animation:pop .4s ease-out}.ans{font-size:76px;flex:none}.rv>div+div{flex:1}.good{color:var(--ok)}.bad{color:var(--no)}
+.vd{display:inline-block;color:#fff;border-radius:99px;padding:4px 14px;font-weight:700}.vd.good{background:var(--ok)}.vd.bad{background:var(--no)}.rv p{margin:6px 0 0;font-size:16px;line-height:1.35}
+@keyframes pop{from{opacity:0;transform:scale(.85)}60%{transform:scale(1.04)}}
+/* Tallinjen */
+.nh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 6px}.nh h2{font-size:23px}
+.nl{position:relative;margin-bottom:4px}.nl>svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.tape{position:absolute;left:0;right:0;background:var(--tape);border-radius:10px;box-shadow:0 4px 0 var(--deep);user-select:none;-webkit-user-select:none;overflow:hidden}
+.tape.tap{cursor:crosshair;touch-action:pan-y}.tape svg{display:block;position:relative;pointer-events:none}.tape text{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:800;text-anchor:middle}
+.tag{position:absolute;min-height:0;transform:translateX(-50%);padding:0 2px;border-radius:9px;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);color:var(--ink);border:2px solid var(--card)}
+.tag:active{transform:translateX(-50%)}.tag small{font:600 14px/1.15 Barlow,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag.s{background:var(--ink);color:#ffcd38;border-color:var(--ink)}.tag.p{background:var(--deep);color:#fff;border:2px dashed var(--tape)}
+.tag.nb{box-shadow:0 0 0 3px var(--tape)}.tag.new{animation:tn .45s ease-out}.tag.gone{background:transparent;color:#fff;border:2px dashed #ffffff80;text-decoration:line-through;animation:tg 1s ease-out forwards}
+@keyframes tn{from{opacity:0;translate:0 -14px}}@keyframes tg{from{opacity:1}to{opacity:.6}}
+.bub{position:absolute;top:0;width:max-content;transform:translateX(-50%);height:34px;min-width:50px;padding:0 10px;border-radius:9px;background:#fff;color:var(--ink);font-size:23px;display:grid;place-items:center;white-space:nowrap;z-index:1}.bub small{font:700 14px/1 Barlow,system-ui,sans-serif;margin-right:5px}
+.bub.a{color:#fff;background:var(--ok);animation:tn .45s ease-out}.bub.a.w{background:var(--no);outline:2px solid #fff}.bub div{display:flex;align-items:center}
+.cap{min-height:26px;margin:8px 0 0;font-size:16px}.lg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 0;font-size:15px}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:18px;height:14px;border-radius:4px;background:var(--card);border:2px solid var(--card)}.lg .s{background:var(--ink);border-color:var(--ink)}.lg .p{background:var(--deep);border:2px dashed var(--tape)}
+#own{margin-top:26px}
+/* Knapparna längst ned */
+#bar:not(:empty){position:fixed;inset:auto 0 var(--kb,0px);background:var(--deep);padding:10px 16px max(12px,env(safe-area-inset-bottom));z-index:3;border-radius:18px 18px 0 0;box-shadow:0 -2px 14px #0004}
+#bar>div{max-width:560px;margin:auto;display:grid;gap:9px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}#bar p{margin:0;text-align:center;font-weight:600}#bar button small{display:block;font-weight:600;font-size:14px}#bar .alt{background:var(--bg)}
+.gp{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}.gp button{min-height:46px;padding:0;font-size:24px}#where{line-height:1.25}
+.gs{display:grid;grid-template-columns:104px 1fr;gap:10px}#guess{font:800 28px "Barlow Condensed","Arial Narrow",sans-serif;text-align:center;padding:0 6px}#guess[aria-invalid=true]{box-shadow:inset 0 0 0 3px #e2483f}#guess::placeholder{font-size:19px;font-weight:600}
+#toast{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:#fff;color:var(--ink);border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px #0006;display:flex;gap:10px;align-items:center;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}#toast.on{visibility:visible;opacity:1}#toast svg{flex:none;width:26px;height:26px;color:var(--ok)}
+@media(prefers-reduced-motion:reduce){*,.rv,.tag,.bub{transition:none!important}.rv,.tag.new,.bub.a{animation:none}.tag.gone{animation:none;opacity:.6}}
+/* Låga skärmar: allt väsentligt ska synas utan att rulla */
+@media(max-height:700px) and (max-width:700px){#app{padding-top:8px}.pips{display:none}.pc{padding:5px 10px}.pl{margin-bottom:8px}.qh{padding:6px 16px;font-size:15px}.qb{padding:11px 16px 13px}.qb h2{font-size:24px}.q{margin-bottom:12px}#ln .nh{display:none}#bar:not(:empty){padding-top:7px}#bar>div{gap:6px}#bar button{min-height:48px}.gs input{height:48px}.gp button{min-height:44px!important}.ans{font-size:58px}.rv{margin-top:8px}}
+@media(max-width:350px){#bar button{font-size:16px;padding-inline:8px}.gs{grid-template-columns:88px 1fr}}
+</style></head><body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+// Frågor: [fråga, svar, kort text på tallinjen]
+const Q=[
+["Hur många meter högt är Eiffeltornet, antennen inräknad?",330,"Eiffeltornet, meter"],
+["Hur många meter högt är Burj Khalifa i Dubai?",828,"Burj Khalifa, meter"],
+["Hur många meter högt är Turning Torso i Malmö?",190,"Turning Torso, meter"],
+["Hur många meter högt är Kaknästornet i Stockholm?",155,"Kaknästornet, meter"],
+["Hur många meter hög är Frihetsgudinnan, sockeln inräknad?",93,"Frihetsgudinnan, meter"],
+["Ungefär hur många meter hög var Cheopspyramiden när den var ny?",147,"Cheopspyramiden, meter"],
+["Hur många meter är det till taket på Empire State Building, utan antenn?",381,"Empire State Building, meter"],
+["Hur många meter höga är tornen på Golden Gate-bron?",227,"Golden Gates torn, meter"],
+["Ungefär hur många meter höga är Öresundsbrons pyloner?",204,"Öresundsbrons pyloner, meter"],
+["Hur många meter höga är Högakustenbrons pyloner?",182,"Högakustenbrons pyloner, meter"],
+["Hur många meter högt är tornet med Big Ben i London?",96,"Big Bens torn, meter"],
+["Hur många meter högt är Salto Ángel, världens högsta vattenfall?",979,"Salto Ángel, meter"],
+["Hur många meter djup är Vättern som djupast?",128,"Vätterns djup, meter"],
+["Hur många meter djup är Vänern som djupast?",106,"Vänerns djup, meter"],
+["Hur många meter över havet når Taberg i Småland?",343,"Taberg, meter över havet"],
+["Hur många meter över havet når Kinnekulle?",306,"Kinnekulle, meter över havet"],
+["Hur många kilometer lång är Göta kanal?",190,"Göta kanal, km"],
+["Hur många slussar har Göta kanal?",58,"Slussar i Göta kanal"],
+["Ungefär hur många kilometer lång är Öland?",137,"Ölands längd, km"],
+["Hur många kommuner har Sverige?",290,"Kommuner i Sverige"],
+["Hur många län har Sverige?",21,"Län i Sverige"],
+["Hur många landskap har Sverige?",25,"Landskap i Sverige"],
+["Hur många ledamöter har Sveriges riksdag?",349,"Riksdagsledamöter"],
+["Hur många medlemsländer har FN?",193,"Medlemsländer i FN"],
+["Hur många delstater har USA?",50,"USA:s delstater"],
+["Hur många förbundsländer har Tyskland?",16,"Tysklands förbundsländer"],
+["Hur många kantoner har Schweiz?",26,"Schweiz kantoner"],
+["Hur många prefekturer har Japan?",47,"Japans prefekturer"],
+["Hur många stjärnor har EU:s flagga?",12,"Stjärnor i EU:s flagga"],
+["Ungefär hur många kilometer är det fågelvägen mellan Stockholm och Göteborg?",400,"Stockholm–Göteborg, km"],
+["Hur många kilometer lång är Suezkanalen?",193,"Suezkanalen, km"],
+["Ungefär hur många kilometer lång är Panamakanalen?",82,"Panamakanalen, km"],
+["Hur många kvadratkilometer stort är Bornholm?",588,"Bornholm, km²"],
+["Hur många kvadratkilometer stort är landet Malta?",316,"Malta, km²"],
+["Ungefär hur många kilometer lång är järnvägstunneln under Engelska kanalen?",50,"Eurotunneln, km"],
+["Hur många kilometer långt är Vasaloppet?",90,"Vasaloppet, km"],
+["Vilket landsnummer ringer man för att nå Finland?",358,"Finlands landsnummer"],
+["Vilket landsnummer ringer man för att nå Island?",354,"Islands landsnummer"],
+["Vilket landsnummer ringer man för att nå Portugal?",351,"Portugals landsnummer"],
+["Vilket landsnummer har Sverige?",46,"Sveriges landsnummer"],
+["Hur många ben har skelettet hos en vuxen människa?",206,"Ben i kroppen"],
+["Hur många tänder har en vuxen människa, visdomständerna inräknade?",32,"Vuxnas tänder"],
+["Hur många mjölktänder får ett barn?",20,"Mjölktänder"],
+["Hur många kromosomer har en mänsklig cell normalt?",46,"Människans kromosomer"],
+["Hur många kromosomer har en hund?",78,"Hundens kromosomer"],
+["Hur många tänder har en vuxen hund?",42,"Hundens tänder"],
+["Hur många tänder har en vuxen katt?",30,"Kattens tänder"],
+["Ungefär hur många dygn är en häst dräktig?",340,"Hästens dräktighet, dygn"],
+["Ungefär hur många dygn är en kanin dräktig?",31,"Kaninens dräktighet, dygn"],
+["Ungefär hur många dygn är en ko dräktig?",283,"Kons dräktighet, dygn"],
+["Hur många dygn ruvas ett hönsägg?",21,"Hönsägg ruvas, dygn"],
+["Hur många hjärtan har en åttaarmad bläckfisk?",3,"Bläckfiskens hjärtan"],
+["Hur många ögon har ett honungsbi?",5,"Honungsbiets ögon"],
+["Vilket atomnummer har guld?",79,"Guldets atomnummer"],
+["Vilket atomnummer har järn?",26,"Järnets atomnummer"],
+["Vilket atomnummer har silver?",47,"Silvrets atomnummer"],
+["Vilket atomnummer har uran?",92,"Uranets atomnummer"],
+["Hur många grundämnen finns i periodiska systemet?",118,"Grundämnen"],
+["Vid hur många grader Celsius smälter bly?",327,"Bly smälter, °C"],
+["Vid hur många grader Celsius smälter aluminium?",660,"Aluminium smälter, °C"],
+["Vid hur många grader Celsius smälter silver?",962,"Silver smälter, °C"],
+["Vid hur många grader Celsius smälter tenn?",232,"Tenn smälter, °C"],
+["Vid hur många grader Celsius smälter zink?",420,"Zink smälter, °C"],
+["Vid hur många grader Fahrenheit kokar vatten?",212,"Vatten kokar, °F"],
+["Hur många minusgrader Celsius är den absoluta nollpunkten, avrundat?",273,"Absoluta nollpunkten, minus °C"],
+["Hur många meter per sekund rör sig ljud i 20-gradig luft?",343,"Ljudets fart, m/s"],
+["Ungefär hur många sekunder tar solljuset till jorden?",499,"Solljus till jorden, sekunder"],
+["Hur många dygn tar det för Merkurius att gå ett varv runt solen?",88,"Merkurius år, dygn"],
+["Hur många dygn tar det för Venus att gå ett varv runt solen?",225,"Venus år, dygn"],
+["Hur många dygn tar det för Mars att gå ett varv runt solen?",687,"Mars år, dygn"],
+["Vilket år anses Västrom ha fallit?",476,"Västroms fall, år"],
+["Vilket år kröntes Karl den store till kejsare?",800,"Karl den store kröns, år"],
+["Vilket år begravdes Pompeji av Vesuvius?",79,"Pompeji begravs, år"],
+["Vilket år plundrade vikingar klostret på Lindisfarne?",793,"Lindisfarne plundras, år"],
+["Vilket år före Kristus mördades Julius Caesar?",44,"Caesar mördas, f.Kr."],
+["Vilket år före Kristus grundades Rom enligt legenden?",753,"Rom grundas, f.Kr."],
+["Vilket år före Kristus stod slaget vid Marathon?",490,"Slaget vid Marathon, f.Kr."],
+["Vilket år före Kristus dog Alexander den store?",323,"Alexander dör, f.Kr."],
+["Vilket år grundades alltinget på Island, enligt traditionen?",930,"Islands allting, år"],
+["Vilket år invigdes Konstantinopel som Romarrikets nya huvudstad?",330,"Konstantinopel invigs, år"],
+["Vilket år flyttade profeten Muhammed från Mecka till Medina?",622,"Flytten till Medina, år"],
+["Hur många meter lång var Titanic?",269,"Titanic, meter"],
+["Hur många kanoner hade regalskeppet Vasa?",64,"Vasas kanoner"],
+["Hur många år låg Vasa på havets botten innan skeppet bärgades?",333,"Vasa på botten, år"],
+["Hur många år varade hundraårskriget?",116,"Hundraårskriget, år"],
+["Hur många kilometer lång var Berlinmuren runt Västberlin?",155,"Berlinmuren, km"],
+["Hur många år stod Berlinmuren?",28,"Berlinmuren stod, år"],
+["Hur många år var Ludvig XIV kung av Frankrike?",72,"Ludvig XIV som kung, år"],
+["Hur många tangenter har ett vanligt piano?",88,"Pianots tangenter"],
+["Hur många svarta tangenter har ett vanligt piano?",36,"Pianots svarta tangenter"],
+["Hur många strängar har en stor konsertharpa?",47,"Harpans strängar"],
+["Hur många rutor har ett schackbräde?",64,"Schackbrädets rutor"],
+["Vad är högsta möjliga poäng med tre pilar i dart?",180,"Tre dartpilar, max"],
+["Vad är högsta möjliga poäng i en bowlingserie?",300,"Bowlingserie, max"],
+["Vad är den klassiska maxserien i snooker?",147,"Snookerns maxserie"],
+["Vad blir summan av alla tal på ett roulettehjul?",666,"Roulettens summa"],
+["Hur många rutor går man runt på Monopol-brädet?",40,"Monopolbrädets rutor"],
+["Hur många rutor har ett vanligt Scrabble-bräde?",225,"Scrabblebrädets rutor"],
+["Hur många brickor har ett vanligt dominospel?",28,"Dominobrickor"],
+["Hur många färgade rutor har en klassisk Rubiks kub?",54,"Rubiks kub, rutor"],
+["Vad blir summan av alla siffror i ett löst sudoku?",405,"Sudokuts summa"],
+["Vilket tal finns i titeln på Ray Bradburys roman om brinnande böcker?",451,"Fahrenheit 451"],
+["Hur många trägubbar täljde Emil i Lönneberga, enligt böckerna?",369,"Emils trägubbar"],
+["Vilken felkod får man när en webbsida inte hittas?",404,"Sidan hittades inte"],
+["Vilket nummer har Mozarts Requiem i Köchelförteckningen?",626,"Mozarts Requiem, K."],
+["Hur många numrerade symfonier skrev Joseph Haydn?",104,"Haydns symfonier"],
+["Hur många sonetter innehåller Shakespeares berömda samling?",154,"Shakespeares sonetter"],
+["Hur många psalmer finns i Psaltaren i Bibeln?",150,"Psalmer i Psaltaren"],
+["Hur många suror har Koranen?",114,"Koranens suror"],
+["Hur gammal blev Metusalem, enligt Bibeln?",969,"Metusalems ålder"],
+["Hur många olika Pokémon fanns i de första spelen?",151,"De första Pokémon"],
+["Hur många dalmatiner finns i titeln på Disneys film?",101,"Dalmatinerna"],
+["Hur många presenter får man totalt i sången The Twelve Days of Christmas?",364,"Julsångens presenter"],
+["På hur många centimeters höjd sitter basketkorgen?",305,"Basketkorgen, cm"],
+["Hur många centimeter brett är ett fotbollsmål?",732,"Fotbollsmålets bredd, cm"],
+["Hur många centimeter högt är ett fotbollsmål?",244,"Fotbollsmålets höjd, cm"],
+["Hur många centimeter brett är ett ishockeymål?",183,"Ishockeymålets bredd, cm"],
+["Hur många centimeter högt är nätet i volleyboll för herrar?",243,"Volleybollnätet, cm"],
+["Hur många hundradelar tog Usain Bolts världsrekord på 100 meter 2009?",958,"Bolts 100 meter, hundradelar"],
+["Hur många mål gjorde Wayne Gretzky i NHL:s grundserie?",894,"Gretzkys NHL-mål"],
+["Hur många mål gjorde Zlatan Ibrahimović i landslaget?",62,"Zlatans landslagsmål"],
+["Hur många timmar har en vecka?",168,"Timmar på en vecka"],
+["Hur många dagar har ett skottår?",366,"Dagar på ett skottår"],
+["Hur många sekunder har en kvart?",900,"Sekunder på en kvart"],
+["Hur många millimeter högt är ett stående A4-papper?",297,"A4-papprets höjd, mm"],
+["Hur många millimeter brett är ett stående A4-papper?",210,"A4-papprets bredd, mm"],
+["Hur många milliliter rymmer en vanlig vinflaska?",750,"Vinflaskan, ml"],
+["Hur många milliliter rymmer en vanlig svensk läskburk?",330,"Läskburken, ml"],
+["Hur många liter är ett fat råolja, avrundat?",159,"Ett fat olja, liter"],
+["Ungefär hur många millimeter brett är ett bankkort?",86,"Bankkortets bredd, mm"],
+["Hur många tecken rymmer ett klassiskt sms?",160,"Tecken i ett sms"],
+["Hur många tecken fick ett inlägg på Twitter innehålla från början?",140,"Tecken på Twitter"],
+["Hur många passagerare är Airbus A380 godkänd för som mest?",853,"Airbus A380, passagerare"],
+["Hur många grader är vinkelsumman i en femhörning?",540,"Femhörningens vinkelsumma"],
+["Hur många grader är vinkelsumman i en sexhörning?",720,"Sexhörningens vinkelsumma"],
+["Vilket tal är D med romerska siffror?",500,"Romerskt D"],
+["Vilket tal är CM med romerska siffror?",900,"Romerskt CM"],
+["Vad är 25 gånger 25?",625,"25 × 25"],
+["Vad är 29 gånger 29?",841,"29 × 29"],
+["Vad blir summan av alla heltal från 1 till 40?",820,"1 + 2 + … + 40"],
+["Vad är 2 upphöjt till 9?",512,"2 upphöjt till 9"]
+];
+const FINAL=7,MAX=8,NS='tallinjen-se-';
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ls={get(k){try{return JSON.parse(localStorage.getItem('tl-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('tl-'+k,JSON.stringify(v))}catch{}}};
+const rnd=n=>Math.floor(Math.random()*n);
+const cleanName=n=>String(n||'').trim().slice(0,14);
+
+// ---------- Spelmotor (körs bara på värdens telefon) ----------
+let G=null;
+const newGame=mode=>({mode,code:'',phase:'lobby',players:[],turn:0,deck:[],qi:-1,slot:-1,won:0,res:null,seq:0,no:0,guess:null,ev:null});
+const cur=()=>G.players[G.turn];
+const addPlayer=(name,tok)=>{const p={id:'p'+(G.seq++),tok,name:cleanName(name)||'Spelare',line:[],on:true};G.players.push(p);return p};
+function draw(){
+  if(!G.deck.length){const used=new Set(G.players.flatMap(p=>p.line.map(c=>c.t)));G.deck=Q.map((_,i)=>i).filter(i=>!used.has(Q[i][2])&&i!==G.qi).sort(()=>Math.random()-.5)}
+  G.qi=G.deck.pop();G.slot=-1;G.guess=null;G.res=null;G.no=(G.no||0)+1;G.phase='place'}
+const insert=(p,c)=>{p.line.push(c);p.line.sort((a,b)=>a.n-b.n)};
+function start(){G.deck=[];G.qi=-1;for(const p of G.players){p.line=[{n:400+rnd(201),t:'Startkort'}];}
+  G.turn=rnd(G.players.length);G.won=0;G.winner=null;G.ev=null;draw()}
+function reveal(){
+  const p=cur(),[,n,t]=Q[G.qi],L=p.line,s=G.slot,fin=p.line.length-G.won>=FINAL;
+  const ok=(s===0||L[s-1].n<=n)&&(s===L.length||L[s].n>=n);
+  const r={ok,n,lost:0,gone:[],guess:G.guess??null,end:false,fin};
+  if(ok){insert(p,{n,t,p:1});G.won++;
+    if(fin&&G.won===2){G.phase='end';G.winner=p.id;G.res=r;return}
+    if(!fin&&L.length>=FINAL){bank(p);r.end=true;r.toFinal=true}
+  }else{r.lost=G.won;r.gone=L.filter(c=>c.p).map(({n,t})=>({n,t}));p.line=L.filter(c=>!c.p);G.won=0;r.end=true}
+  G.res=r;G.phase='reveal'}
+const bank=p=>{p.line.forEach(c=>delete c.p);G.won=0};
+function next(){const pc=cur().line.filter(c=>c.p);if(pc.length)G.ev={id:G.no+'-'+Date.now(),name:cur().name,c:pc.map(c=>c.n),tot:cur().line.length};bank(cur());for(let i=0;i<G.players.length;i++){G.turn=(G.turn+1)%G.players.length;if(cur().on)break}draw()}
+// Ett exakt tal måste vara ett heltal 0–1000 och ligga i den lucka som skickades
+const okGuess=({s,g},L=cur().line)=>g==null||Number.isInteger(g)&&g>=0&&g<=1000&&(s===0||L[s-1].n<=g)&&(s===L.length||g<=L[s].n);
+function act(pid,a){
+  if(!G||!a)return;const solo=G.mode==='one',host=G.players[0]&&pid===G.players[0].id;
+  const mine=solo||(G.players.length&&pid===cur()?.id);
+  if((a.t==='start'&&G.phase==='lobby'||a.t==='again'&&G.phase==='end')&&(solo||host)&&G.players.length>1)start();
+  else if(a.t==='place'&&G.phase==='place'&&mine&&Number.isInteger(a.s)&&a.s>=0&&a.s<=cur().line.length&&okGuess(a)){
+    G.slot=a.s;G.guess=a.g??null;G.ev=null;reveal()}
+  else if(a.t==='more'&&G.phase==='reveal'&&!G.res.end&&mine)draw();
+  else if(a.t==='next'&&G.phase==='reveal'&&(mine||host)&&(G.res.end||!G.res.fin))next();
+  else if(a.t==='skip'&&(solo||host)&&!['lobby','end'].includes(G.phase)){cur().line=cur().line.filter(c=>!c.p);G.won=0;next()}
+  else return;
+  sync()}
+// Det alla telefoner får se: svaret följer aldrig med innan det visas
+const view=()=>({mode:G.mode,code:G.code,phase:G.phase,turn:G.turn,slot:G.slot,won:G.won,res:G.res,winner:G.winner||null,no:G.no||0,guess:G.guess??null,ev:G.ev||null,
+  q:G.qi>=0?Q[G.qi][0]:'',players:G.players.map(({id,name,line,on})=>({id,name,line,on}))});
+
+// ---------- Nätverk ----------
+let peer=null,conns=new Map(),me=null,V=null,role=null,sel=-1,note='',link=null,lastHeard=0,joinCode='',beat=0,everIn=false,wake=null;
+const opts=()=>window.PEER_OPTS||{};
+function sync(){if(!G)return;V=JSON.parse(JSON.stringify(view()));ls.set('host',G);
+  if(G.mode==='multi')for(const p of G.players){const c=conns.get(p.id);if(c&&c.open)c.send({k:'v',me:p.id,v:V})}
+  render()}
+const send=a=>role==='host'?act(me,a):link&&link.open&&link.send({k:'a',a});
+async function keepAwake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+function openHost(resume){
+  if(!window.Peer){note='Kunde inte ladda anslutningen. Kontrollera internet och ladda om.';return render()}
+  if(!resume)G.code=Array.from({length:4},()=>'ABCDEFGHJKLMNPRSTUVXYZ'[rnd(22)]).join('');
+  peer=new Peer(NS+G.code,opts());const mine=peer;let ready=false;
+  note='Öppnar rummet …';
+  setTimeout(()=>{if(!ready&&peer===mine&&!note.startsWith('Kunde')){note='Kunde inte öppna rummet härifrån. Flera telefoner kräver att spelet ligger på en egen webbadress.';render()}},12000);
+  peer.on('open',()=>{ready=true;note='';sync()});
+  peer.on('disconnected',()=>setTimeout(()=>{if(peer===mine&&!mine.destroyed)try{mine.reconnect()}catch{}},1500));
+  peer.on('error',e=>{if(e.type==='unavailable-id'){mine.destroy();if(peer!==mine)return;setTimeout(()=>peer===mine&&openHost(resume),resume?3000:50)}
+    else if(!ready){note='Kunde inte öppna rummet härifrån. Kontrollera internet, eller spela på en telefon.';render()}});
+  peer.on('connection',c=>{let pid=null;
+    c.on('data',m=>{if(!m||typeof m!=='object'||!G)return;c.heard=Date.now();
+      if(m.k==='hi'){const tok=String(m.tok||'').slice(0,40);if(!tok)return;let p=G.players.find(x=>x.tok===tok);
+        if(!p){if(G.phase!=='lobby')return c.send({k:'no',m:'Spelet har redan börjat. Vänta till nästa omgång.'});
+          if(G.players.length>=MAX)return c.send({k:'no',m:'Rummet är fullt.'});p=addPlayer(m.name,tok)}
+        pid=p.id;const old=conns.get(pid);conns.set(pid,c);if(old&&old!==c)old.close();p.on=true;sync()}
+      else if(m.k==='ping')c.send({k:'pong'});
+      else if(m.k==='a'&&pid)act(pid,m.a)});
+    c.on('close',()=>drop(pid,c))});
+  clearInterval(beat);beat=setInterval(()=>{for(const[id,c]of conns)if(Date.now()-c.heard>12000)drop(id,c)},3000);keepAwake()}
+function drop(pid,c){if(!pid||conns.get(pid)!==c)return;conns.delete(pid);const p=G?.players.find(x=>x.id===pid);if(!p)return;
+  if(G.phase==='lobby')G.players=G.players.filter(x=>x!==p);else p.on=false;sync()}
+function join(code){
+  joinCode=code;role='guest';note='Ansluter …';render();everIn=false;
+  if(!window.Peer){note='Kunde inte ladda anslutningen.';return render()}
+  let tok=ls.get('tok');if(!tok){tok=Array.from({length:24},()=>rnd(36).toString(36)).join('');ls.set('tok',tok)}
+  const dial=()=>{if(role!=='guest'||!peer||peer.destroyed)return;if(peer.disconnected)try{peer.reconnect()}catch{}
+    if(!peer.open)return;lastHeard=Date.now();const c=peer.connect(NS+code,{reliable:true});if(!c)return;link=c;
+    c.on('open',()=>c.send({k:'hi',tok,name:ls.get('name')}));
+    c.on('data',m=>{if(link!==c||!m)return;lastHeard=Date.now();
+      if(m.k==='v'){const same=V&&JSON.stringify(V)===JSON.stringify(m.v)&&!note;me=m.me;V=m.v;note='';everIn=true;if(!same)render()}
+      if(m.k==='no'){home(m.m)}})};
+  peer=new Peer(opts());const mine=peer;peer.on('open',()=>{if(!everIn)dial()});
+  peer.on('error',e=>{if(peer!==mine)return;if(e.type==='peer-unavailable'&&!everIn)home('Hittar inget spel med koden '+code+'.');else if(!everIn&&e.type!=='peer-unavailable')home('Kunde inte ansluta. Kontrollera internet och försök igen.')});
+  clearInterval(beat);beat=setInterval(()=>{if(link?.open)link.send({k:'ping'});
+    if(Date.now()-lastHeard>9000){if(everIn){note='Tappade kontakten, ansluter igen …';render()}else if(Date.now()-lastHeard>20000)return home('Fick ingen kontakt. Se till att båda är på samma wifi.');if(everIn){const o=link;link=null;o?.close();dial()}}},3000);keepAwake()}
+function home(m=''){clearInterval(beat);const p=peer;peer=null;p?.destroy();conns.clear();link=null;G=null;V=null;role=null;me=null;note=m;render()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role){keepAwake();if(peer?.disconnected&&!peer.destroyed)try{peer.reconnect()}catch{}}});
+
+// ---------- Gränssnitt ----------
+const $=i=>document.getElementById(i);
+const urlCode=(new URLSearchParams(location.search).get('rum')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+const RULES=`<details><summary>Så spelar ni</summary><ol><li>Alla svar är tal mellan 0 och 1000. Alla börjar med ett startkort på sin tallinje.</li><li>På din tur får du en fråga. Tryck på tallinjen där du tror att svaret hör hemma, eller skriv ett tal. Det räcker att du hamnar mellan rätt kort, du behöver inte pricka exakt.</li><li>Rätt? Säkra kortet, eller chansa på ett till. Fel? Då ryker alla kort du inte har säkrat den här turen.</li><li>När du säkrar eller svarar fel är din tur slut, och frågorna går vidare till nästa spelares telefon.</li><li>Med sju kort är du i final. Ta två kort i rad på din tur så vinner du.</li></ol></details>`;
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
+const btn=(a,t,x='')=>`<button data-a="${a}" ${x}>${t}</button>`;
+const gen=n=>esc(n)+(/[sxz]$/i.test(n)?'':'s');
+// Varje del ritas bara om när den ändrats, så att fältet behåller fokus och animationer inte startar om
+const REG=['hd','qc','ln','own','ft','bar'],old={};
+app.innerHTML=REG.map(r=>`<div id="${r}"></div>`).join('')+'<div id="toast" role="status"></div>';
+const put=o=>{for(const r of REG){const h=o[r]||'';if(old[r]!==h){old[r]=h;$(r).innerHTML=h}}};
+
+// Gissningen innan den bekräftas: raw = texten i fältet, sel = luckan på linjen
+let raw='',key='',capId='',evSeen=0,turnSeen='',toastT=0;
+const parse=s=>{s=String(s).trim();return /^\d{1,4}$/.test(s)&&+s<=1000?+s:null};
+const whereTxt=(L,s)=>s<=0?`Lägre än ${L[0].n}`:s>=L.length?`Högre än ${L[L.length-1].n}`:`Mellan ${L[s-1].n} och ${L[s].n}`;
+const slotOf=(L,g)=>L.filter(c=>c.n<=g).length;
+
+// --- Tallinjen: position = värde / 1000. Etiketter får flytta sig i sidled, strecket pekar alltid på rätt värde
+const pad=w=>w>620?32:18,W=()=>Math.max(260,app.clientWidth-32);
+const X=(v,w)=>pad(w)+v/1000*(w-2*pad(w));
+function spread(xs,size,lo,hi){ // xs sorterade; ger mittpunkter utan överlapp, så nära xs som möjligt
+  const B=[];for(const x of xs){let b={sum:x,n:1};for(;;){b.a=Math.min(Math.max(b.sum/b.n-size/2,lo),hi-b.n*size);const p=B[B.length-1];if(!p||p.a+p.n*size<=b.a+.01)break;B.pop();b={sum:p.sum+b.sum-b.n*p.n*size,n:p.n+b.n}}B.push(b)}
+  return B.flatMap(b=>Array.from({length:b.n},(_,i)=>b.a+(i+.5)*size))}
+function tapeSvg(w,h){let s='';const step=w>620?10:20;
+  for(let v=0;v<=1000;v+=step)if(v%100)s+=`<path d="M${X(v,w)} 0v${v%50?9:15}" stroke="#1d1410" stroke-width="1"/>`;
+  for(let v=0;v<=1000;v+=100){const x=X(v,w),big=v%500===0,end=v===0||v===1000,f=w>620?(big?24:19):w>330?(big?18:15):(big?15:13),t=h-11;
+    s+=`<path d="M${x} 0v${big?28:22}" stroke="#1d1410" stroke-width="${big?4:2}"/>`;
+    if(end){const bw=f*(v?1.95:1.1);s+=`<rect x="${x-bw/2}" y="${t-f*.86}" width="${bw}" height="${f*1.06}" rx="4" fill="#1d1410"/>`}
+    if(v===500)s+=`<path d="M${x-7} 0h14l-7 10z" fill="#1d1410"/>`;
+    s+=`<text x="${x}" y="${t}" font-size="${f}" fill="${end?'#ffcd38':'#1d1410'}">${v}</text>`}
+  return `<svg width="${w}" height="${h}" aria-hidden="true">${s}</svg>`}
+const dims=w=>{const d=w>=720;return{d,tw:d?122:50,th:d?68:42,cn:innerHeight<700?14:22,tp:innerHeight<700?60:66}};
+// o: {id, tap, lane, gone, neu, marks}
+function nl(L,o){const w=W(),{d,tw,th,cn,tp}=dims(w),l0=o.lane?42:0,y1=l0+th,y2=y1+cn,y3=y2+tp,y4=y3+cn,H=y4+th;
+  const C=[...L.map((c,i)=>({...c,i})),...(o.gone||[]).map(c=>({...c,gone:1}))].sort((a,b)=>a.n-b.n);let svg='',tags='';
+  for(const side of[0,1]){const S=C.filter((_,i)=>i%2===side),P=spread(S.map(c=>X(c.n,w)),tw+4,0,w);
+    S.forEach((c,i)=>{const x=X(c.n,w),k=P[i],start=c.t==='Startkort';
+      svg+=`<path d="M${k} ${side?y4:y1}L${x} ${side?y3:y2}" stroke="${c.p||c.gone?'var(--tape)':'#fff'}" stroke-width="2.5"${c.p||c.gone?' stroke-dasharray="4 3"':''}/><circle cx="${x}" cy="${side?y3:y2}" r="4.5" fill="#fff" stroke="#1d1410" stroke-width="2"/>`;
+      tags+=`<button class="tag${start?' s':''}${c.p?' p':''}${c.gone?' gone':''}${o.neu===c.n&&c.p?' new':''}" style="left:${k}px;top:${side?y4:l0}px;width:${tw}px;height:${th}px" data-a="cap" data-n="${o.id}" data-t="${esc(c.n+': '+c.t+(c.p?' (inte säkrat)':c.gone?' (förlorat)':''))}" data-i="${c.i??''}" aria-label="${esc(c.n+', '+c.t+(c.p?', inte säkrat':c.gone?', förlorat':start?'':', säkrat'))}">${esc(c.n)}${d?`<small>${esc(c.t)}</small>`:''}</button>`})}
+  let mk='';if(o.marks?.length){const M=[...o.marks].sort((a,b)=>a.n-b.n),P=spread(M.map(m=>X(m.n,w)),d?120:112,0,w);
+    M.forEach((m,i)=>{const x=X(m.n,w);svg+=`<path d="M${P[i]} 34L${x} ${y2}V${y2+34}" fill="none" stroke="${m.c?(m.ok?'#1f9a58':'#fff'):'#fff'}" stroke-width="4"/>`;mk+=`<div class="bub ${m.c||''}" style="left:${P[i]}px"><div><small>${m.l}</small>${esc(m.n)}</div></div>`})}
+  return `<div class="nl" id="${o.id}" style="height:${H}px"><div class="tape${o.tap?' tap':''}" style="top:${y2}px;height:${tp}px"${o.tap?' tabindex="0" role="slider" aria-label="Din gissning på tallinjen" aria-valuemin="0" aria-valuemax="1000"':''}><div class="band"></div>${tapeSvg(w,tp)}</div><svg width="${w}" height="${H}" aria-hidden="true">${svg}</svg><div class="pick"></div>${mk}${tags}</div>`}
+const band=(L,s,w)=>{const a=X(s>0?L[s-1].n:0,w),b=X(s<L.length?L[s].n:1000,w);return `position:absolute;top:0;bottom:0;left:${a}px;width:${Math.max(3,b-a)}px;background:#fff;opacity:.72`};
+const legend=L=>`<div class="lg"><span><i class="s"></i>Startkort</span><span><i></i>Säkrat</span>${L.some(c=>c.p)?'<span><i class="p"></i>Inte säkrat</span>':''}</div>`;
+
+// Uppdaterar markeringen utan att rita om fältet eller linjen
+function mark(){const box=$('main');if(!V||!box)return;const L=V.players[V.turn].line,w=W(),{th,cn,tp}=dims(w),g=parse(raw),tape=box.querySelector('.tape'),place=V.phase==='place';
+  const s=place?sel:-1,v=g;
+  box.querySelector('.band').style.cssText=s>=0?band(L,s,w):'';
+  box.querySelectorAll('.tag').forEach(t=>t.classList.toggle('nb',s>=0&&t.dataset.i!==''&&(+t.dataset.i===s||+t.dataset.i===s-1)));
+  const h=42+th+cn+34;let p='';if(s>=0&&v!=null){const x=X(v,w),bx=Math.min(Math.max(x,28),w-28);p=`<svg width="${w}" height="${h}" style="position:absolute;top:0;left:0;pointer-events:none;overflow:visible"><path d="M${bx} 30L${x} 46V${h}" fill="none" stroke="#fff" stroke-width="7"/><path d="M${bx} 30L${x} 46V${h}" fill="none" stroke="#1d1410" stroke-width="3"/></svg><div class="bub" style="left:${bx}px">${v}</div>`}
+  box.querySelector('.pick').innerHTML=p;
+  if(place&&tape.hasAttribute('role')){tape.setAttribute('aria-valuenow',g??0);tape.setAttribute('aria-valuetext',s>=0?`${g}, ${whereTxt(L,s)}`:'Ingen gissning än')}
+  const wh=$('where');if(!wh)return;const bad=raw.trim()!==''&&g===null,tie=g!==null&&L.some(c=>c.n===g);
+  wh.textContent=bad?'Skriv ett heltal mellan 0 och 1000':s<0?'Tryck på tallinjen eller skriv ett tal':whereTxt(L,s)+(tie?'. Byt sida med pilarna':'');
+  $('guess').setAttribute('aria-invalid',bad);$('ok').disabled=s<0||g===null}
+function setGuess(v,s,typed){const L=V.players[V.turn].line;raw=String(v);const g=parse(raw);sel=g===null?-1:s??slotOf(L,g);if(!typed)$('guess').value=raw;mark()}
+function gapStep(d){const L=V.players[V.turn].line,s=sel<0?(d>0?0:L.length):Math.min(L.length,Math.max(0,sel+d));if(s===sel)return;
+  const a=s?L[s-1].n:0,b=s<L.length?L[s].n:1000;setGuess(Math.round((a+b)/2),s)}
+function confirmGuess(){const g=parse(raw);if(g===null||sel<0)return;$('guess').blur();send({t:'place',s:sel,g})}
+
+const chips=(P,t)=>`<div class="pl">${P.map(p=>{const sc=p.line.filter(c=>!c.p).length,un=p.line.length-sc;return `<div class="pc${p===t?' now':''}${p.on?'':' off'}"${p===t?' aria-current="true"':''}><b>${esc(p.name)}${p.id===me&&V.mode!=='one'?' (du)':''}</b><div class="pips">${Array.from({length:FINAL},(_,i)=>`<i class="${i<sc?'f':i<sc+un?'u':''}"></i>`).join('')}</div><span>${p.on?(sc>=FINAL?'Final':sc+'/7'):'Borta'}</span></div>`}).join('')}</div>`;
+function render(){
+  const O={};app.classList.toggle('nar',!V||!role||['lobby'].includes(V.phase));
+  if(!role){const h=ls.get('host'),can=h&&h.phase!=='lobby'&&h.phase!=='end'&&h.players?.length,w=W();
+    O.ln=`<h1>Tallinjen</h1><p>Alla svar ligger mellan 0 och 1000. Var på linjen hör ditt hemma?</p><div class="nl" style="height:78px;margin:16px 0"><div class="tape" style="top:0;height:66px">${tapeSvg(w,66)}</div></div>
+    ${note?`<p class="msg" role="status">${esc(note)}</p>`:''}
+    <label for="name">Ditt namn</label><input id="name" maxlength="14" autocomplete="off" placeholder="Skriv ditt namn" value="${esc(ls.get('name')||'')}">
+    <label for="code">Spelkod</label><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" value="${esc(urlCode)}"><button class="sm" data-a="join">Gå med</button></div>
+    <div class="stack">${btn('host','Starta nytt spel med flera telefoner',urlCode?'class="alt"':'')}${btn('one','Spela på en telefon','class="alt"')}${can?btn('resume','Fortsätt förra spelet','class="alt"'):''}</div>${RULES}`;return put(O)}
+  if(!V||(role==='host'&&V.mode==='multi'&&note&&V.phase==='lobby')){O.ln=`<h2>${esc(note||'Ansluter …')}</h2><div class="stack">${btn('home','Tillbaka','class="alt"')}</div>`;return put(O)}
+  const warn=note?`<p class="msg" role="status">${esc(note)}</p>`:'',one=V.mode==='one',P=V.players,ho=role==='host';
+  if(V.phase==='lobby'){
+    let top;
+    if(one)top=`<h2>Vilka är med?</h2><p>Skicka telefonen vidare mellan turerna.</p><div class="row"><input id="add" maxlength="14" autocomplete="off" aria-label="Spelarens namn" placeholder="Namn"><button class="sm" data-a="add">Lägg till</button></div>`;
+    else{top=`<p>Spelkod</p><div class="code num">${esc(V.code)}</div>`;const base=location.href.split(/[?#]/)[0];
+      if(ho&&window.qrcode&&location.protocol.startsWith('http')){const q=qrcode(0,'M');q.addData(base+'?rum='+V.code);q.make();top+=`<p>Skanna med kameran, eller öppna samma sida och skriv koden.</p><div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>`}
+      if(ho)top+='<p>Låt den här telefonen vara upplåst under spelet.</p>'}
+    O.ln=`${top}${warn}<h2 style="margin-top:18px">${P.length} spelare</h2><div class="stack">${P.map(p=>`<div class="msg row" style="margin:0"><b>${esc(p.name)}${p.id===me&&!one?' (du)':''}</b>${one?`<button class="sm" style="min-height:44px" data-a="rm" data-p="${p.id}" aria-label="Ta bort ${esc(p.name)}">Ta bort</button>`:''}</div>`).join('')}</div>
+    <div class="stack">${ho?btn('start',P.length<2?'Väntar på fler spelare':'Börja spela',P.length<2?'disabled':''):'<p>Väntar på att spelet ska börja …</p>'}${btn('home','Lämna','class="alt"')}</div>${RULES}`;return put(O)}
+  const t=P[V.turn],mine=one||t.id===me,my=P.find(p=>p.id===me),r=V.res,sc=t.line.filter(c=>!c.p).length,un=t.line.length-sc,fin=V.phase==='reveal'?r.fin:sc>=FINAL,ph=V.phase;
+  const k=V.no+ph+V.turn;if(k!==key){if(ph!=='place'||key==='')capId='';key=k;raw='';sel=-1;scrollTo(0,0);render.fresh=true}
+  O.hd=chips(P,ph==='end'?P.find(p=>p.id===V.winner):t)+warn;
+  if(ph==='end'){const w=P.find(p=>p.id===V.winner);
+    O.qc=`<div class="q"><div class="qh"><b>Finalen är avgjord</b><span>${w.line.length} kort</span></div><div class="qb"><h1>${w.id===me&&!one?'Du vann!':esc(w.name)+' vann!'}</h1><p>${esc(V.q)} Svaret var <b>${esc(r.n)}</b>.</p></div></div>`;
+    O.ln=`<div class="nh"><h2>${gen(w.name)} tallinje</h2></div>${nl(w.line.map(({n,t})=>({n,t})),{id:'main'})}<p class="cap" id="cap-main">Tryck på ett kort för att se vad det var.</p>`;
+    O.ft=`<div class="stack" style="max-width:560px;margin-inline:auto">${ho?btn('again','Spela igen'):'<p>Väntar på nästa omgång …</p>'}${btn('home','Avsluta','class="alt"')}</div>`;put(O);return}
+  let ni=V.turn;for(let i=0;i<P.length;i++){ni=(ni+1)%P.length;if(P[ni].on)break}const nx=esc(P[ni].name);
+  const stat=fin?`Final: ${Math.min(V.won,2)} av 2`:un?`${sc}/7, ${un} osäkra${un>1?'de':'t'}`:`${sc}/7 kort`;
+  let rv='',bar='';
+  if(ph==='reveal'){
+    const cons=r.ok?(r.toFinal?'Sju kort är säkrade. Nu väntar finalen!':r.fin?'Ett kort till så är vinsten klar.':`${un} ${un>1?'kort':'kort'} att säkra eller riskera.`):(r.lost?`${r.lost} osäkra${r.lost>1?'de':'t'} kort försvann: ${r.gone.map(c=>c.n).join(', ')}.`:'Kortet läggs bort. De säkrade korten är kvar.');
+    rv=`<div class="rv" role="status"><div class="ans num ${r.ok?'good':'bad'}">${esc(r.n)}</div><div><span class="vd ${r.ok?'good':'bad'}">${r.ok?'Rätt plats!':'Fel plats'}</span><p>${esc(cons)}</p></div></div>`;
+    const can=mine;
+    if(!r.end&&mine)bar=r.fin?btn('more','Dra sista kortet'):`<div class="two">${btn('next','Säkra '+un+' kort<small>sedan '+gen(P[ni].name)+' tur</small>','class="alt"')}${btn('more','Chansa<small>få en fråga till</small>')}</div>`;
+    else if(can)bar=btn('next','Skicka vidare till '+nx);else bar=`<p>${r.end?(P[ni].id===me?'Snart är det din tur!':'Snart är det '+gen(P[ni].name)+' tur'):esc(t.name)+' väljer: säkra eller chansa?'}</p>`}
+  O.qc=`<div class="q"><div class="qh"><b>${mine&&!one?'Din tur':gen(t.name)+' tur'}</b><span>${stat}</span></div><div class="qb"><h2>${esc(V.q)}</h2>${rv}</div></div>`;
+  if(ph==='place')bar=mine?`<div class="gp">${btn('gl','‹','class="alt" aria-label="Föregående lucka"')}<p id="where" aria-live="polite"></p>${btn('gr','›','class="alt" aria-label="Nästa lucka"')}</div><div class="gs"><input id="guess" type="text" inputmode="numeric" maxlength="4" autocomplete="off" enterkeyhint="done" aria-label="Skriv ett tal mellan 0 och 1000" placeholder="0–1000">${btn('place','Bekräfta gissning','id="ok" disabled')}</div>`:`<p>${esc(t.name)} funderar …</p>`;
+  const gs=V.guess!=null&&V.slot>=0?`${mine&&!one?'Du':esc(t.name)} gissade ${V.guess}. `:'';
+  if(ho&&!t.on&&!one)bar+=btn('skip','Hoppa över '+esc(t.name),'class="alt"');
+  O.bar=`<div>${bar}</div>`;
+  const marks=ph==='reveal'?[...(r.guess!=null&&r.guess!==r.n?[{n:r.guess,l:'Gissning'}]:[]),{n:r.n,l:'Svar',c:r.ok?'a':'a w',ok:r.ok}]:null;
+  const cap=ph==='reveal'?(r.guess!=null?gs:'')+(r.ok?`Kortet ligger på ${r.n}.`:`Svaret hör hemma på ${r.n}.`):'Tryck på ett kort för att se vad det var.';
+  O.ln=`<div class="nh"><h2>${mine&&!one?'Din tallinje':gen(t.name)+' tallinje'}</h2></div>${nl(t.line,{id:'main',lane:1,tap:mine&&ph==='place',gone:ph==='reveal'?r.gone:null,neu:ph==='reveal'?r.n:null,marks})}<p class="cap" id="cap-main">${cap}</p>${legend(t.line)}`;
+  if(!mine&&my)O.own=`<div class="nh"><h2>Din tallinje</h2><b>${my.line.length}/7 kort</b></div>${nl(my.line,{id:'mine'})}<p class="cap" id="cap-mine">Tryck på ett kort för att se vad det var.</p>`;
+  O.ft=`<div class="stack" style="max-width:560px;margin-inline:auto">${btn('home','Lämna spelet','class="alt"')}</div>`;
+  put(O);if($('guess')&&$('guess').value!==raw)$('guess').value=raw;if(ph!=='reveal')mark();
+  if(render.fresh){render.fresh=false;const c=app.querySelector('.pc.now'),l=c?.parentElement;if(l)l.scrollLeft=c.offsetLeft-l.offsetLeft-60}
+  const nt=V.turn+'-'+(ph==='place'&&!V.won?V.no:''),newEv=V.ev&&V.ev.id!==evSeen;let m='';
+  if(newEv){evSeen=V.ev.id;m=`${esc(V.ev.name)} säkrade ${V.ev.c.map(esc).join(', ')}.`}
+  if(ph==='place'&&!V.won&&nt!==turnSeen){turnSeen=nt;if(!one&&mine){m='Din tur! '+m;try{navigator.vibrate?.(200)}catch{}}else if(one)m+=` Nu är det ${gen(t.name)} tur.`}
+  if(!mine&&$('toast').textContent.startsWith('Din tur'))$('toast').classList.remove('on');
+  if(m){const T=$('toast');T.innerHTML=CHECK+`<span>${m}</span>`;T.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>T.classList.remove('on'),2800)}
+}
+let sure=0;
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,name=$('name');
+  if(name)ls.set('name',cleanName(name.value));
+  if(['host','join'].includes(a)&&!cleanName(name.value)){note='Skriv ditt namn först.';const c=$('code').value;render();$('code').value=c;$('name').focus();return}
+  if(a==='host'){role='host';note='';G=newGame('multi');me=addPlayer(ls.get('name'),'host').id;openHost();V=view();render()}
+  else if(a==='one'){role='host';note='';G=newGame('one');if(cleanName(name.value))addPlayer(name.value,'');sync()}
+  else if(a==='resume'){G=ls.get('host');role='host';me=G.players[0].id;note='';G.ev=null;if(G.phase==='challenge'){G.phase='place';G.slot=-1;G.guess=null}if(G.mode==='multi'){G.players.forEach((p,i)=>p.on=i===0);openHost(true)}V=view();render()}
+  else if(a==='join'){const c=$('code').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){note='Koden är fyra bokstäver.';render();$('code').value=c;return}note='';join(c)}
+  else if(a==='add'){const i=$('add');if(cleanName(i.value)&&G.players.length<MAX){addPlayer(i.value,'');sync()}$('add').focus()}
+  else if(a==='rm'){G.players=G.players.filter(p=>p.id!==b.dataset.p);sync()}
+  else if(a==='home'){if(V&&!['lobby','end'].includes(V.phase)&&Date.now()-sure>4000){sure=Date.now();const t=b.textContent;b.textContent='Tryck igen för att lämna';setTimeout(()=>b.textContent=t,4000);return}key='';home()}
+  else if(a==='cap')$('cap-'+(b.dataset.n==='main'?'main':'mine')).textContent=b.dataset.t;
+  else if(a==='gl')gapStep(-1);else if(a==='gr')gapStep(1);
+  else if(a==='place')confirmGuess();
+  else send({t:a,p:b.dataset.p})});
+app.addEventListener('input',e=>{if(e.target.id==='guess')setGuess(e.target.value,null,true)});
+app.addEventListener('keydown',e=>{
+  if(e.target.classList.contains('tap')){const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:50,PageDown:-50}[e.key];if(d){e.preventDefault();setGuess(Math.min(1000,Math.max(0,(parse(raw)??500)+d)))}else if(e.key==='Enter')confirmGuess();return}
+  if(e.key!=='Enter')return;if(e.target.id==='guess')return confirmGuess();const n={add:'add',code:'join'}[e.target.id];if(n)app.querySelector(`[data-a=${n}]`).click()});
+// Tryck eller dra på tallinjen
+let drag=false;const at=e=>{const b=$('main').getBoundingClientRect();setGuess(Math.round(Math.min(1,Math.max(0,(e.clientX-b.left-pad(b.width))/(b.width-2*pad(b.width))))*1000))};
+app.addEventListener('pointerdown',e=>{if(e.button||!e.target.closest('.tape.tap'))return;drag=true;try{$('ln').setPointerCapture(e.pointerId)}catch{}at(e)});
+app.addEventListener('pointermove',e=>{if(drag&&$('main')&&V?.phase==='place')at(e)});
+for(const x of['pointerup','pointercancel'])app.addEventListener(x,()=>drag=false);
+// Knappraden följer med ovanför tangentbordet och täcker aldrig innehållet
+const vv=window.visualViewport;const kb=()=>document.documentElement.style.setProperty('--kb',(vv&&vv.scale<1.05&&document.activeElement?.id==='guess'?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0)+'px');
+vv?.addEventListener('resize',kb);vv?.addEventListener('scroll',kb);app.addEventListener('focusin',kb);app.addEventListener('focusout',()=>setTimeout(kb,50));
+new ResizeObserver(()=>{app.style.paddingBottom=$('bar').offsetHeight+24+'px'}).observe($('bar'));
+let lastW=0;new ResizeObserver(()=>{const w=W();if(w!==lastW){lastW=w;render()}}).observe(app);
+addEventListener('resize',()=>{if(document.activeElement?.id!=='guess')render()});
+render();
+}
+</script></body></html>
