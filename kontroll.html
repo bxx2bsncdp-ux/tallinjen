@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="sv"><meta charset="utf-8"><title>Faktakontroll, Tallinjen</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <style>body{font:15px/1.5 system-ui;margin:16px;background:#11141b;color:#f7f1e3}pre{white-space:pre-wrap}</style>
-<h1>Faktakontroll</h1><p id="s">Startar …</p><pre id="o"></pre>
+<h1>Faktakontroll</h1><p>Kontrollerar fragor.json: först formen på varje fråga, sedan att svaret går att hitta i källan. Läs alltid textstycket själv innan en ny fråga godkänns.</p><pre id="f"></pre><p id="s">Startar …</p><pre id="o"></pre>
 <script>
 // Slår upp varje svar i sin Wikipediaartikel och visar textstycket där talet står, för mänsklig granskning.
 const W={1:'one|once|first|single',2:'two|twice|second|pair',3:'three|third',4:'four|quartet',5:'five|fifth',6:'six',7:'seven',8:'eight',9:'nine|ninth',10:'ten',11:'eleven',12:'twelve',13:'thirteen',14:'fourteen',15:'fifteen',16:'sixteen',17:'seventeen',18:'eighteen',19:'nineteen',20:'twenty',30:'thirty',40:'forty',50:'fifty',100:'hundred'};
-const $=i=>document.getElementById(i),P=new URLSearchParams(location.search),from=+(P.get('fran')||0),to=+(P.get('till')||9999),file=P.get('fil')||'kandidater.json',ctx=+(P.get('ctx')||60);
+const $=i=>document.getElementById(i),P=new URLSearchParams(location.search),from=+(P.get('fran')||0),to=+(P.get('till')||9999),file=P.get('fil')||'fragor.json',ctx=+(P.get('ctx')||60);
 const clean=t=>t.replace(/<!--[\s\S]*?-->/g,'').replace(/<ref[^>]*\/>/g,'').replace(/<ref[\s\S]*?<\/ref>/g,'').replace(/\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]/g,'$1').replace(/'''?/g,'').replace(/&nbsp;|\{\{nbsp\}\}|&thinsp;/g,' ').replace(/&ndash;/g,'–').replace(/\s+/g,' ');
 const kwRe=k=>{const t=[];let d=0,c='';for(const ch of k){if(ch==='(')d++;if(ch===')')d--;if(ch==='|'&&!d){t.push(c);c=''}else c+=ch}t.push(c);return new RegExp(t.map(x=>/^[\p{L}/²°]{1,4}$/u.test(x)?`(?<![\\p{L}])${x}(?![\\p{L}])`:x).join('|'),'giu')};
 async function texts(lang,titles){const out={};for(let i=0;i<titles.length;i+=12){const part=titles.slice(i,i+12);let cont={};const map=Object.fromEntries(part.map(t=>[t,t]));
@@ -14,7 +14,12 @@ async function texts(lang,titles){const out={};for(let i=0;i<titles.length;i+=12
     for(const p of j.query.pages)if(p.revisions)out['§'+p.title]={t:clean(p.revisions[0].slots.main.content),d:p.revisions[0].timestamp};
     if(!j.continue)break;cont=j.continue}
   for(const k in map)if(out['§'+map[k]])out[k]=out['§'+map[k]];$('s').textContent=`Hämtar ${lang}: ${i+part.length} av ${titles.length}`}return out}
-(async()=>{const Q=await(await fetch(file+'?'+Date.now())).json(),S=Q.map((q,i)=>[i,...q]).slice(from,to),en=[...new Set(S.map(s=>s[2]).filter(t=>!t.startsWith('sv:')))],sv=[...new Set(S.map(s=>s[2]).filter(t=>t.startsWith('sv:')).map(t=>t.slice(3)))];
+function form(Q){const f=[],ids=new Set,qs=new Set,n=s=>s.toLowerCase().replace(/[^a-zåäö0-9 ]/g,''),big=s=>{const m=new Set;for(let i=0;i<s.length-1;i++)m.add(s.slice(i,i+2));return m},B=[];
+  for(const q of Q){const e=m=>f.push(q.id+': '+m);if(ids.has(q.id))e('id finns redan');ids.add(q.id);if(!Number.isInteger(q.answer)||q.answer<0||q.answer>1000)e('svaret är inte ett heltal 0–1000');
+    for(const k of['question','shortLabel','category','unit','source','sourceDate'])if(!q[k]||!String(q[k]).trim())e(k+' saknas');if(![1,2,3,4].includes(q.difficulty))e('svårighet saknas');
+    const t=n(q.question||'');if(qs.has(t))e('exakt dubblett');qs.add(t);const s=big(t);for(const o of B)if(o.a===q.answer){let c=0;for(const x of s)if(o.s.has(x))c++;if(2*c/(s.size+o.s.size)>.86)e('nästan lik '+o.id)}B.push({s,a:q.answer,id:q.id})}return f}
+(async()=>{const Q=await(await fetch(file+'?'+Date.now())).json(),F=form(Q);$('f').textContent=`${Q.length} frågor, ${F.length} formfel`+(F.length?'\n'+F.join('\n'):'');
+  const S=Q.map(q=>[q.id,q.answer,(/\/\/sv\./.test(q.source)?'sv:':'')+decodeURIComponent(q.source.split('/wiki/')[1]||'').replace(/_/g,' '),...(q.check||[q.unit,''])]).slice(from,to),en=[...new Set(S.map(s=>s[2]).filter(t=>!t.startsWith('sv:')))],sv=[...new Set(S.map(s=>s[2]).filter(t=>t.startsWith('sv:')).map(t=>t.slice(3)))];
   const E=await texts('en',en),V=await texts('sv',sv);let miss=0;const L=[];
   for(const[i,a,art,k,alt]of S){const T=art.startsWith('sv:')?V[art.slice(3)]:E[art];if(!T){L.push(`${i} [${a}] ARTIKEL SAKNAS ${art}`);miss++;continue}
     const num=new RegExp(`(?<![\\d.,])(?:${alt||a+(W[a]?'|(?<![a-z])(?:'+W[a]+')(?![a-z])':'')})(?!\\d|[.,]\\d)`,'gi'),K=[...T.t.matchAll(kwRe(k))].map(m=>m.index);let best=null;
